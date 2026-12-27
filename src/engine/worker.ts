@@ -1,9 +1,7 @@
-import { evaluate, type Ans, type Angle } from './evaluate'
+import { evaluate, type Angle, type Ans } from './evaluate'
 
-export type Request = { id: number; src: string; angle: Angle; ans?: Ans }
-
-self.onmessage = ({ data }: MessageEvent<Request>) => {
+self.onmessage = ({ data: { id, req } }: MessageEvent<{ id: number; req: { src: string; angle: Angle; ans?: Ans } }>) => {
   const start = performance.now()
-  const result = evaluate(data.src, data)
-  self.postMessage({ id: data.id, result, ms: performance.now() - start })
+  const value = evaluate(req.src, req)
+  self.postMessage({ id, value, ms: performance.now() - start })
 }

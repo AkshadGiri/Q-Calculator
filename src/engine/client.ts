@@ -1,47 +1,35 @@
-/** Runs the engine off the main thread, so no input can freeze the page. */
+/** Runs heavy maths off the main thread, so no input can freeze the page. */
 import type { Angle, Ans, EvalResult } from './evaluate'
-import type { Request } from './worker'
+
+export type Reply<T> = { value: T; ms: number } | { error: string; ms: number }
+type Job = { id: number; req: unknown; resolve: (r: Reply<never>) => void }
+
+/** A one-at-a-time queue around a worker. A job that overruns is stopped and the worker replaced. */
+export function createClient(make: () => Worker, limit: number) {
+  let worker: Worker | null = null
+  let active: Job | null = null
+  let timer = 0
+  let nextId = 1
+  const queue: Job[] = []
+  const finish = (r: Reply<unknown>) => { clearTimeout(timer); const job = active; active = null; job?.resolve(r as Reply<never>); pump() }
+  const stop = (error: string) => { worker?.terminate(); worker = null; finish({ error, ms: limit }) }
+  function pump() {
+    if (active || !queue.length) return
+    active = queue.shift()!
+    if (!worker) {
+      worker = make()
+      worker.onmessage = ({ data }: MessageEvent<Reply<unknown> & { id: number }>) => { if (active?.id === data.id) finish(data) }
+      worker.onerror = () => stop('Something went wrong while computing that')
+    }
+    worker.postMessage({ id: active.id, req: active.req })
+    timer = window.setTimeout(() => stop('This takes too long to compute here'), limit)
+  }
+  return <T,>(req: unknown): Promise<Reply<T>> => new Promise((resolve) => { queue.push({ id: nextId++, req, resolve: resolve as Job['resolve'] }); pump() })
+}
 
 export type Computed = { result: EvalResult; ms: number }
-type Job = { req: Request; resolve: (c: Computed) => void }
-
-const TIME_LIMIT = 4000
-let worker: Worker | null = null
-let active: Job | null = null
-let timer = 0
-let nextId = 1
-const queue: Job[] = []
-
-function start() {
-  worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data }: MessageEvent<Computed & { id: number }>) => {
-    if (active?.req.id === data.id) finish({ result: data.result, ms: data.ms })
-  }
-  worker.onerror = () => stop('Something went wrong while computing that')
-}
-function finish(c: Computed) {
-  clearTimeout(timer)
-  const job = active
-  active = null
-  job?.resolve(c)
-  pump()
-}
-function stop(message: string) {
-  worker?.terminate()
-  worker = null
-  finish({ result: { ok: false, message }, ms: TIME_LIMIT })
-}
-function pump() {
-  if (active || !queue.length) return
-  active = queue.shift()!
-  if (!worker) start()
-  worker!.postMessage(active.req)
-  timer = window.setTimeout(() => stop('This takes too long to compute here'), TIME_LIMIT)
-}
-
-export function compute(src: string, opts: { angle: Angle; ans?: Ans }): Promise<Computed> {
-  return new Promise((resolve) => {
-    queue.push({ req: { id: nextId++, src, ...opts }, resolve })
-    pump()
-  })
+const send = createClient(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), 4000)
+export async function compute(src: string, opts: { angle: Angle; ans?: Ans }): Promise<Computed> {
+  const r = await send<EvalResult>({ src, ...opts })
+  return { ms: r.ms, result: 'error' in r ? { ok: false, message: r.error } : r.value }
 }

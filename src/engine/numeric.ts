@@ -97,6 +97,21 @@ export function evalNumeric(root: Node, precision: number, opts: { angle: Angle;
     if (x.lt(0.5)) return pi.div(x.times(pi).sin().times(gamma(new D(1).minus(x))))
     return new D(gammaPositive(x, precision).toString())
   }
+  /** Power series for the error function and the sine integral. */
+  const series = (fn: 'erf' | 'si', x: Dec): Dec => {
+    if (fn === 'erf' && x.abs().gt(45)) return new D(D.sign(x))
+    if (fn === 'si' && x.abs().gt(400)) throw new MathError('si only covers inputs up to 400 here')
+    const x2 = x.times(x)
+    const tiny = new D(10).pow(-precision - 5)
+    let power = x, sum = x
+    for (let n = 1; ; n++) {
+      power = fn === 'erf' ? power.times(x2).times(2).div(2 * n + 1) : power.times(x2).neg().div(2 * n * (2 * n + 1))
+      const term = fn === 'erf' ? power : power.div(2 * n + 1)
+      sum = sum.plus(term)
+      if (term.abs().lte(tiny) && x2.lt(n * n)) break
+    }
+    return fn === 'erf' ? sum.times(2).div(pi.sqrt()).times(x2.neg().exp()) : sum
+  }
   /** Treats a value within rounding noise of a whole number as that number. */
   const snap = (x: Dec) => {
     const r = x.round()
@@ -134,6 +149,10 @@ export function evalNumeric(root: Node, precision: number, opts: { angle: Angle;
       case 'sin': return real(toRad(x).sin())
       case 'cos': return real(toRad(x).cos())
       case 'tan': { const r = toRad(x); return real(r.sin().div(r.cos())) }
+      case 'sec': return div(real(new D(1)), real(toRad(x).cos()))
+      case 'csc': return div(real(new D(1)), real(toRad(x).sin()))
+      case 'cot': { const r = toRad(x); return div(real(r.cos()), real(r.sin())) }
+      case 'erf': case 'si': return real(series(fn, x))
       case 'asin': between(x.abs().lte(1), 'between −1 and 1'); return real(fromRad(x.asin()))
       case 'acos': between(x.abs().lte(1), 'between −1 and 1'); return real(fromRad(x.acos()))
       case 'atan': return real(fromRad(x.atan()))
@@ -165,6 +184,7 @@ export function evalNumeric(root: Node, precision: number, opts: { angle: Angle;
           case 'phi': return real(new D(5).sqrt().plus(1).div(2))
           case 'i': return { re: ZERO, im: new D(1) }
         }
+      case 'var': throw new MathError(`“${node.name}” has no value here`)
       case 'ans': if (!opts.ans) throw new MathError('There’s no previous answer yet'); return go(opts.ans)
       case 'group': return go(node.a)
       case 'neg': { const a = go(node.a); return { re: a.re.neg(), im: a.im.neg() } }

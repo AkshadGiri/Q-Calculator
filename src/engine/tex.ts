@@ -4,6 +4,7 @@ import type { FnName, Node } from './parser'
 const NAMES: Partial<Record<FnName, string>> = {
   asin: '\\sin^{-1}', acos: '\\cos^{-1}', atan: '\\tan^{-1}', asinh: '\\sinh^{-1}', acosh: '\\cosh^{-1}', atanh: '\\tanh^{-1}',
   log2: '\\log_{2}', gamma: '\\Gamma', sin: '\\sin', cos: '\\cos', tan: '\\tan', sinh: '\\sinh', cosh: '\\cosh', tanh: '\\tanh',
+  sec: '\\sec', csc: '\\csc', cot: '\\cot', si: '\\operatorname{Si}',
   ln: '\\ln', min: '\\min', max: '\\max', gcd: '\\gcd',
 }
 const CONSTS = { pi: '\\pi', e: 'e', tau: '\\tau', phi: '\\varphi', i: 'i' }
@@ -17,6 +18,7 @@ export function toTex(n: Node): string {
       return e === undefined ? m : `${m}\\times10^{${Number(e)}}`
     }
     case 'const': return CONSTS[n.name]
+    case 'var': return /^[a-zA-Z]$/.test(n.name) ? n.name : `${n.name[0]}_{${n.name.slice(1)}}`
     case 'ans': return '\\mathrm{ans}'
     case 'group': return `\\left(${toTex(n.a)}\\right)`
     case 'neg': return `-${toTex(n.a)}`

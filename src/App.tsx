@@ -1,16 +1,21 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useRoute } from './lib/router'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
+import { useRoute, type ToolId } from './lib/router'
 import { settings } from './lib/settings'
 import { useStore } from './lib/store'
 import { Home } from './pages/Home'
 import { Palette } from './shell/Palette'
 import { Settings } from './shell/Settings'
 import { Shell } from './shell/Shell'
+import { Guard } from './shell/Guard'
+import { toolFor } from './tools'
 import { Background } from './visual/Background'
 
 const loadCalculator = () => import('./pages/Calculator')
-const Calculator = lazy(loadCalculator)
+const PAGES: Record<ToolId, ComponentType> = {
+  calculator: lazy(loadCalculator), graphing: lazy(() => import('./tools/Graphing')), mathematics: lazy(() => import('./tools/Mathematics')), quantum: lazy(() => import('./tools/Quantum')),
+  physics: lazy(() => import('./tools/Physics')), engineering: lazy(() => import('./tools/Engineering')), financial: lazy(() => import('./tools/Financial')), developer: lazy(() => import('./tools/Developer')), units: lazy(() => import('./tools/Units')),
+}
 
 export function App() {
   const route = useRoute()
@@ -20,7 +25,7 @@ export function App() {
 
   // Fetch the calculator page once the home page has settled, so opening it is instant.
   useEffect(() => { const t = setTimeout(loadCalculator, 800); return () => clearTimeout(t) }, [])
-  useEffect(() => { scrollTo(0, 0); document.title = route === 'home' ? 'Quantum Calculator' : 'Calculator | Quantum Calculator' }, [route])
+  useEffect(() => { scrollTo(0, 0); document.title = route === 'home' ? 'Quantum Calculator' : `${toolFor(route).name} | Quantum Calculator` }, [route])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPanel((p) => (p === 'palette' ? null : 'palette')) }
@@ -33,14 +38,15 @@ export function App() {
     return () => removeEventListener('keydown', onKey)
   }, [])
 
+  const Page = route === 'home' ? Home : PAGES[route]
   return (
     <MotionConfig reducedMotion={simple ? 'always' : 'user'}>
       <Background />
       <Shell onSearch={() => setPanel('palette')} onSettings={() => setPanel('settings')}>
         <AnimatePresence initial={false}>
           <motion.div key={route} className="page" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.34, ease: [0.2, 0.7, 0.1, 1] }}>
-            <Suspense fallback={<div className="loading" role="status"><i /><span>Loading the calculator</span></div>}>
-              {route === 'home' ? <Home /> : <Calculator />}
+            <Suspense fallback={<div className="loading" role="status"><i /><span>Loading</span></div>}>
+              <Guard><Page /></Guard>
             </Suspense>
           </motion.div>
         </AnimatePresence>

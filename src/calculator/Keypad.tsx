@@ -66,7 +66,7 @@ export function Keypad() {
       <span className="keypad-light" aria-hidden="true" />
       {functions && (
         <div className="keys fn" role="group" aria-label="Functions">
-          <motion.button type="button" className="key" data-kind="soft" aria-pressed={second} aria-label="Second functions" onClick={() => setSecond(!second)} whileTap={{ scale: 0.94 }}>2nd</motion.button>
+          <motion.button type="button" className="key" data-kind="soft" aria-pressed={second} aria-label="2nd: second functions" onClick={() => setSecond(!second)} whileTap={{ scale: 0.94 }}>2nd</motion.button>
           {FN.map((pair) => <Button key={pair[0].say} k={pair[second ? 1 : 0]} down={down} />)}
           {PLAIN.map((k) => <Button key={k.say} k={k} down={down} />)}
         </div>

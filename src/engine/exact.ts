@@ -113,6 +113,9 @@ function call(fn: FnName, args: Exact[], node: Node[], ctx: Ctx): Exact | null {
     case 'atan':
       for (const k of [-4, -3, -2, 0, 2, 3, 4]) if (same(mul(sinGrid(k)!, inv(sinGrid(k + 6)!)), a)) return angleOut(k, ctx.angle)
       return null
+    case 'sec': case 'csc': { const v = call(fn === 'sec' ? 'cos' : 'sin', args, node, ctx); if (v?.q.n === 0n) throw new MathError(`${fn} is undefined at this angle`); return v && inv(v) }
+    case 'cot': { const [c, s] = [call('cos', args, node, ctx), call('sin', args, node, ctx)]; if (s?.q.n === 0n) throw new MathError('cot is undefined at this angle'); return c && s && mul(c, inv(s)) }
+    case 'erf': case 'si': return a.q.n === 0n ? a : null
     case 'sinh': case 'tanh': case 'asinh': case 'atanh': return a.q.n === 0n ? a : null
     case 'cosh': case 'exp': return a.q.n === 0n ? int(1) : null
     case 'sqrt': return sqrtOf(a)
@@ -178,6 +181,7 @@ export function evalExact(node: Node, ctx: Ctx): Exact | null {
   switch (node.t) {
     case 'num': { const q = R.parseDecimal(node.raw); return q && of(q) }
     case 'const': return node.name === 'pi' ? of(rat(1n), 1n, 1) : node.name === 'tau' ? of(rat(2n), 1n, 1) : null
+    case 'var': return null
     case 'ans': return ctx.ans && !ctx.ansApprox ? evalExact(ctx.ans, { ...ctx, ans: null }) : null
     case 'group': return go(node.a)
     case 'neg': { const a = go(node.a); return a && neg(a) }
@@ -207,6 +211,7 @@ export function evalExact(node: Node, ctx: Ctx): Exact | null {
     case 'bin': {
       const [a, b] = [go(node.a), go(node.b)]
       if (node.op === '/' && b?.q.n === 0n) throw new MathError('Division by zero')
+      if (node.op === '^' && b?.q.n === 0n && strip(node.a).t === 'const') return int(1)
       if (!a || !b) return null
       switch (node.op) {
         case '+': return add(a, b)

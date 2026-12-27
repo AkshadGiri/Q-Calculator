@@ -32,7 +32,12 @@
 .card::before { background: radial-gradient(260px circle at var(--mx) var(--my), color-mix(in srgb, var(--violet) 24%, transparent), transparent 70%); }
 .card::after { padding: 1px; background: radial-gradient(220px circle at var(--mx) var(--my), var(--accent), transparent 75%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .card:hover::before, .card:hover::after { opacity: 1; }
-a.card { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 13%, var(--surface)), var(--surface) 60%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+.instruments > header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.arranging { cursor: grab; touch-action: none; user-select: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+.arranging:active { cursor: grabbing; }
+.move { display: flex; gap: 8px; margin-top: auto; }
+.move button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); }
+.move button:first-child .icon { transform: rotate(180deg); }
 a.card:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow); }
 .card h3 { font-size: 18px; margin-top: 20px; }
 .card p { color: var(--muted); font-size: 15px; margin: 6px 0 20px; }

@@ -6,6 +6,7 @@ export type BinOp = '+' | '-' | '*' | '/' | '^' | 'mod'
 export type Node =
   | { t: 'num'; raw: string }
   | { t: 'const'; name: ConstName }
+  | { t: 'var'; name: string }
   | { t: 'ans' }
   | { t: 'neg'; a: Node }
   | { t: 'bin'; op: BinOp; a: Node; b: Node; implicit?: boolean }
@@ -22,7 +23,7 @@ const CONSTANTS: Record<string, ConstName> = { pi: 'pi', π: 'pi', e: 'e', tau: 
 
 /** Accepted argument counts per function: [min, max]. */
 export const FUNCTIONS = {
-  sin: [1, 1], cos: [1, 1], tan: [1, 1], asin: [1, 1], acos: [1, 1], atan: [1, 1],
+  sin: [1, 1], cos: [1, 1], tan: [1, 1], sec: [1, 1], csc: [1, 1], cot: [1, 1], erf: [1, 1], si: [1, 1], asin: [1, 1], acos: [1, 1], atan: [1, 1],
   sinh: [1, 1], cosh: [1, 1], tanh: [1, 1], asinh: [1, 1], acosh: [1, 1], atanh: [1, 1],
   ln: [1, 1], log: [1, 2], log2: [1, 1], exp: [1, 1], sqrt: [1, 1], cbrt: [1, 1], root: [2, 2],
   abs: [1, 1], sign: [1, 1], floor: [1, 1], ceil: [1, 1], round: [1, 1], gamma: [1, 1],
@@ -46,7 +47,7 @@ const MAX_DEPTH = 200
 const REPLACE: Record<string, string> = { '×': '*', '·': '*', '⋅': '*', '÷': '/', '−': '-', '–': '-', '[': '(', ']': ')', '{': '(', '}': ')' }
 const SUPERSCRIPT: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' }
 
-function tokenize(src: string): Token[] {
+function tokenize(src: string, vars: readonly string[]): Token[] {
   const out: Token[] = []
   let i = 0
   while (i < src.length) {
@@ -69,7 +70,7 @@ function tokenize(src: string): Token[] {
     if (/[a-zA-Z]/.test(c)) {
       const m = /^[a-zA-Z]+\d*/.exec(src.slice(i))![0]
       // Trailing digits only belong to a name when it is a known function (log2, log10).
-      const word = lookupFn(m) ? m : /^[a-zA-Z]+/.exec(m)![0]
+      const word = vars.includes(m) || lookupFn(m) ? m : /^[a-zA-Z]+/.exec(m)![0]
       out.push({ k: 'id', v: word })
       i += word.length
       continue
@@ -85,10 +86,11 @@ function tokenize(src: string): Token[] {
   return out
 }
 
-export function parse(src: string): Node {
+/** Names listed in `vars` are read as variables, ahead of any constant or function with that name. */
+export function parse(src: string, vars: readonly string[] = []): Node {
   if (!src.trim()) throw new MathError('Enter an expression')
   if (src.length > MAX_LENGTH) throw new MathError('That expression is too long')
-  const tokens = tokenize(src)
+  const tokens = tokenize(src, vars)
   let pos = 0
   let depth = 0
   const peek = () => tokens[pos]
@@ -156,6 +158,7 @@ export function parse(src: string): Node {
     if (tok.k === 'num') return { t: 'num', raw: tok.v }
     if (tok.k === 'end') { pos--; throw new MathError('The expression is incomplete') }
     if (tok.k === 'id') {
+      if (vars.includes(tok.v)) return { t: 'var', name: tok.v }
       const fn = lookupFn(tok.v)
       if (fn) {
         if (!eat('(')) throw new MathError(`Put the input of ${tok.v} in brackets, like ${tok.v}(2)`)

@@ -1,15 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { hrefFor, useRoute, type Route } from '../lib/router'
+import { hrefFor, useRoute } from '../lib/router'
 import { session } from '../lib/session'
 import { settings, setTheme, THEMES } from '../lib/settings'
 import { useStore } from '../lib/store'
 import { dismiss, toasts } from '../lib/toast'
-import { TOOLS } from '../tools'
+import { inOrder, toolFor } from '../tools'
 import { MiniCore } from '../visual/QuantumCore'
-import { Icon, type IconName } from './icons'
+import { Icon } from './icons'
 
-const NAV: { route: Route; name: string; icon: IconName }[] = [{ route: 'home', name: 'Home', icon: 'home' }, { route: 'calculator', name: 'Calculator', icon: 'calculator' }]
 
 function Status() {
   const busy = useStore(session, (s) => s.busy)
@@ -24,33 +23,30 @@ export function Shell({ children, onSearch, onSettings }: { children: ReactNode;
   const open = useStore(settings, (s) => s.navOpen)
   const theme = useStore(settings, (s) => s.theme)
   const next = THEMES[(THEMES.findIndex((t) => t.id === theme) + 1) % THEMES.length]
-  const here = NAV.find((n) => n.route === route)!
+  const order = useStore(settings, (s) => s.order)
+  const nav = [{ route: 'home' as const, name: 'Home', icon: <Icon name="home" /> }, ...inOrder(order).map((t) => ({ route: t.id, name: t.short, icon: t.glyph }))]
   return (
     <div className="shell" data-nav={open ? 'open' : 'closed'}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <nav className="sidebar" aria-label="Tools">
         <a className="brand" href={hrefFor('home')} aria-label="Quantum Calculator home"><MiniCore /><span>Quantum</span></a>
         <ul>
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <li key={n.route}>
-              <a href={hrefFor(n.route)} aria-current={route === n.route ? 'page' : undefined} title={open ? undefined : n.name}>
+              <a href={hrefFor(n.route)} aria-current={route === n.route ? 'page' : undefined} aria-label={n.name} title={open ? undefined : n.name}>
                 {route === n.route && <motion.span layoutId="nav-active" className="nav-active" transition={{ type: 'spring', stiffness: 460, damping: 36 }} />}
-                <Icon name={n.icon} /><span>{n.name}</span>
+                {n.icon}<span>{n.name}</span>
               </a>
             </li>
           ))}
         </ul>
-        <div className="planned">
-          <h2>In development</h2>
-          <ul>{TOOLS.filter((t) => t.phase).map((t) => <li key={t.id}><span>{t.name}</span></li>)}</ul>
-        </div>
         <button type="button" className="collapse" aria-expanded={open} aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => settings.set({ navOpen: !open })}><Icon name="panel" /><span>Collapse</span></button>
       </nav>
       <header className="topbar">
         <div className="crumbs" aria-label="Breadcrumb" role="navigation">
           <a href={hrefFor('home')}>Quantum Calculator</a>
           <AnimatePresence mode="popLayout" initial={false}>
-            {route !== 'home' && <motion.span key={route} aria-current="page" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }}>{here.name}</motion.span>}
+            {route !== 'home' && <motion.span key={route} aria-current="page" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }}>{toolFor(route).name}</motion.span>}
           </AnimatePresence>
         </div>
         <Status />
@@ -60,12 +56,12 @@ export function Shell({ children, onSearch, onSettings }: { children: ReactNode;
       </header>
       <main id="main" tabIndex={-1}>{children}</main>
       <nav className="tabbar" aria-label="Main">
-        {NAV.map((n) => (
+        {[{ route: 'home' as const, name: 'Home', icon: 'home' as const }, { route: 'calculator' as const, name: 'Calculator', icon: 'calculator' as const }].map((n) => (
           <a key={n.route} href={hrefFor(n.route)} aria-current={route === n.route ? 'page' : undefined}>
             {route === n.route && <motion.span layoutId="tab-active" className="nav-active" />}<Icon name={n.icon} /><span>{n.name}</span>
           </a>
         ))}
-        <button type="button" onClick={onSearch}><Icon name="search" /><span>Search</span></button>
+        <button type="button" onClick={onSearch}>{!['home', 'calculator'].includes(route) && <motion.span layoutId="tab-active" className="nav-active" />}<Icon name="grid" /><span>Tools</span></button>
         <button type="button" onClick={onSettings}><Icon name="settings" /><span>Settings</span></button>
       </nav>
       <Toasts />

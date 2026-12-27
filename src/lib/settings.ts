@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import type { Angle } from '../engine/evaluate'
+import { TOOL_IDS, type ToolId } from './router'
 import { createStore } from './store'
 
 export type Theme = 'obsidian' | 'ultraviolet' | 'daylight'
@@ -12,7 +13,7 @@ export const MODES: { id: Mode; name: string }[] = [
 ]
 
 export const settings = createStore(
-  { theme: 'obsidian' as Theme, simpleMotion: false, angle: 'rad' as Angle, mode: 'exact' as Mode, showHistory: true, showFunctions: true, showNotation: true, navOpen: true },
+  { theme: 'obsidian' as Theme, simpleMotion: false, angle: 'rad' as Angle, mode: 'exact' as Mode, showHistory: true, showFunctions: true, showNotation: true, navOpen: true, order: [...TOOL_IDS] as ToolId[] },
   'qc:settings',
 )
 

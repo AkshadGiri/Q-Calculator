@@ -36,7 +36,7 @@ function agreement(a: Cx, b: Cx, cap: number): number {
   return Math.max(0, Math.min(cap, size.div(gap).e))
 }
 
-function numeric(node: Node, angle: Angle, ans: Node | null): { value: Cx; digits: number } {
+export function numeric(node: Node, angle: Angle, ans: Node | null): { value: Cx; digits: number } {
   let digits = 0
   let low!: Cx
   let high!: Cx

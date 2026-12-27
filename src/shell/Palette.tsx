@@ -13,11 +13,11 @@ const FUNCS: [string, string, string][] = [
   ['Sine', 'sin(', 'trigonometry'], ['Cosine', 'cos(', 'trigonometry'], ['Tangent', 'tan(', 'trigonometry'], ['Inverse sine', 'asin(', 'arcsin'], ['Inverse cosine', 'acos(', 'arccos'], ['Inverse tangent', 'atan(', 'arctan'],
   ['Square root', 'sqrt(', 'radical'], ['Cube root', 'cbrt(', 'radical'], ['Any root: root(x, n)', 'root(', 'nth'], ['Natural logarithm', 'ln(', ''], ['Logarithm: log(x, base)', 'log(', 'log10'], ['Exponential', 'exp(', 'e power'],
   ['Hyperbolic sine', 'sinh(', ''], ['Hyperbolic cosine', 'cosh(', ''], ['Hyperbolic tangent', 'tanh(', ''], ['Gamma function', 'gamma(', 'factorial'], ['Combinations: nCr(n, r)', 'ncr(', 'choose binomial'], ['Permutations: nPr(n, r)', 'npr(', ''],
-  ['Greatest common divisor', 'gcd(', 'factor'], ['Least common multiple', 'lcm(', ''], ['Absolute value', 'abs(', 'modulus'], ['Golden ratio', 'φ', 'phi constant'], ['Remainder', ' mod ', 'modulo'],
+  ['Greatest common divisor', 'gcd(', 'factor'], ['Least common multiple', 'lcm(', ''], ['Absolute value', 'abs(', 'modulus'], ['Golden ratio', 'φ', 'phi constant'], ['Remainder', ' mod ', 'modulo'], ['Error function', 'erf(', 'gaussian normal'], ['Sine integral', 'si(', ''],
 ]
 const COMMANDS: Command[] = [
   { group: 'Go to', name: 'Home', run: () => go('home') },
-  ...TOOLS.map((t) => ({ group: 'Go to', name: t.name, words: t.blurb, hint: t.phase ? `Phase ${t.phase}` : undefined, run: t.route ? () => go(t.route!) : undefined })),
+  ...TOOLS.map((t) => ({ group: 'Go to', name: t.name, words: t.blurb, run: () => go(t.id) })),
   ...MODES.map((m) => ({ group: 'Answers', name: `Show answers as ${m.name.toLowerCase()}`, words: 'mode precision', run: () => settings.set({ mode: m.id }) })),
   { group: 'Answers', name: 'Use radians', words: 'angle', run: () => settings.set({ angle: 'rad' }) },
   { group: 'Answers', name: 'Use degrees', words: 'angle', run: () => settings.set({ angle: 'deg' }) },
