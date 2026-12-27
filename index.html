@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="A scientific calculator that gives exact answers and shows how many digits it has verified." />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Quantum Calculator</title>
+    <script>
+      try {
+        const s = JSON.parse(localStorage.getItem('qc:settings') || '{}')
+        if (s.theme) document.documentElement.dataset.theme = s.theme
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
